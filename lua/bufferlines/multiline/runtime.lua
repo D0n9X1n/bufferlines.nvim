@@ -311,7 +311,6 @@ function M.enable(config, callbacks)
     "BufWipeout",
     "BufEnter",
     "BufFilePost",
-    "BufModifiedSet",
     "DiagnosticChanged",
     "ColorScheme",
     "TabEnter",
@@ -323,6 +322,17 @@ function M.enable(config, callbacks)
       M.request(event.event)
     end,
   })
+  local function modified(event)
+    -- OptionSet has no <abuf>; its current buffer is the one whose option changed.
+    local buf = event.event == "OptionSet" and api.nvim_get_current_buf() or event.buf
+    if api.nvim_buf_is_valid(buf) and vim.b[buf][marker] == namespace then return end
+    M.request(event.event)
+  end
+  -- OptionSet handles explicit changes on 0.12 and all modified changes on 0.13+.
+  api.nvim_create_autocmd("OptionSet", { group = group, pattern = "modified", callback = modified })
+  if vim.fn.exists("##BufModifiedSet") == 1 then
+    api.nvim_create_autocmd("BufModifiedSet", { group = group, callback = modified })
+  end
   api.nvim_create_autocmd("SessionLoadPre", {
     group = group,
     callback = function()

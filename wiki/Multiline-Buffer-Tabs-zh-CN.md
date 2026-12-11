@@ -69,6 +69,10 @@ bufferlines.setup(single_row)
 
 ## 兼容性
 
+修改标记会在编辑、写入、撤销、重做以及更改 buffer 的 `modified` 选项后更新。在 Neovim 0.13
+上，渲染器通过 `OptionSet` 监听 `modified`，替代已移除的 `BufModifiedSet` 事件。较早的受支持
+版本仍使用旧事件。
+
 若未显式设置，`show_tab_indicators` 与全局的 `show_close_icon` 在多行模式下（且仅在该模式
 下）会变为 `false`。显式设为 `true` 会被**拒绝**——请在多行配置副本中移除这些仅限原生模式
 的覆盖项，或将其设为 `false`。每个 buffer 的关闭图标（`show_buffer_close_icons`）仍受支持。

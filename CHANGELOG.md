@@ -3,6 +3,16 @@
 All notable changes to bufferlines.nvim are recorded here. Release notes on GitHub are
 generated from the commits between tags.
 
+## 1.1.3 - 2026-12-10
+
+### Fixed
+
+- Multiline setup on Neovim 0.13 no longer fails with `Invalid 'event': 'BufModifiedSet'`
+  ([#11](https://github.com/D0n9X1n/bufferlines.nvim/issues/11)). The renderer uses
+  `OptionSet` for `modified` when the legacy event is unavailable. Neovim 0.12 keeps
+  `BufModifiedSet`. Modified indicators refresh after edits, writes, undo, redo and
+  explicit changes to the buffer's `modified` option.
+
 ## 1.1.2 - 2026-11-24
 
 ### Fixed
