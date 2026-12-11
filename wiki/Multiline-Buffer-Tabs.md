@@ -75,6 +75,10 @@ bufferlines.setup(single_row)
 
 ## Compatibility
 
+Modified indicators update after edits, writes, undo, redo and changes to the buffer's
+`modified` option. On Neovim 0.13, the renderer uses `OptionSet` for `modified` instead of
+the removed `BufModifiedSet` event. Older supported versions keep the legacy event.
+
 When omitted, `show_tab_indicators` and the global `show_close_icon` become `false` in
 multiline mode only. Explicit `true` values are **rejected** — remove those native-only
 overrides or set them to `false` in the multiline copy. Per-buffer close icons

@@ -31,7 +31,7 @@ local function add_buffers(count)
 end
 
 describe("Multiline integration", function()
-  local old_columns
+  local old_columns, child, modified_file
   before_each(function()
     runtime.disable()
     vim.o.hidden = true
@@ -41,6 +41,14 @@ describe("Multiline integration", function()
     vim.o.columns = 80
   end)
   after_each(function()
+    if child then
+      pcall(vim.fn.jobstop, child)
+      child = nil
+    end
+    if modified_file then
+      vim.fn.delete(modified_file)
+      modified_file = nil
+    end
     bufferlines.setup({ options = { persist_buffer_sort = false } })
     vim.cmd("silent! tabonly | silent! only | silent! %bwipeout!")
     vim.o.columns = old_columns
@@ -100,6 +108,56 @@ describe("Multiline integration", function()
     local text = table.concat(api.nvim_buf_get_lines(header().buf, 0, -1, false))
     assert.is_truthy(text:find("100%.lua", 1, true))
     assert.is_nil(text:find("100%%.lua", 1, true))
+  end)
+
+  it("updates modified markers through public setup without manual refresh", function()
+    local root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h")
+    modified_file = vim.fn.tempname() .. ".txt"
+    vim.fn.writefile({ "original" }, modified_file)
+    child = vim.fn.jobstart({ vim.v.progpath, "--embed", "--headless", "-u", "NONE", "-i", "NONE", "-n" }, { rpc = true })
+    assert.is_true(child > 0)
+    local function lua(code, args) return vim.fn.rpcrequest(child, "nvim_exec_lua", code, args or {}) end
+    lua([=[
+      local root, path = ...
+      vim.opt.runtimepath:prepend(root)
+      vim.o.swapfile, vim.o.backup, vim.o.writebackup, vim.o.undofile = false, false, false, false
+      vim.cmd.edit(vim.fn.fnameescape(path))
+      edited = vim.api.nvim_get_current_buf()
+      require("bufferlines").setup({ options = {
+        multiline = { enabled = true, max_rows = 2 }, persist_buffer_sort = false,
+        show_buffer_icons = false, show_buffer_close_icons = false, modified_icon = "[+]",
+      } })
+      function marker_state()
+        local h = require("bufferlines.multiline.runtime").handles()[vim.api.nvim_get_current_tabpage()]
+        if not h then return nil end
+        local text = table.concat(vim.api.nvim_buf_get_lines(h.buf, 0, -1, false))
+        return text:find("[+]", 1, true) ~= nil
+      end
+    ]=], { root, modified_file })
+    local function expect(dirty)
+      assert.is_true(vim.wait(2000, function() return lua("return marker_state()") == dirty end, 5))
+      assert.equals(dirty, lua("return vim.bo[edited].modified"))
+      assert.equals(0, lua("return vim.o.showtabline"))
+    end
+    local function input(keys) vim.fn.rpcrequest(child, "nvim_input", keys) end
+    expect(false)
+    input("A changed<Esc>")
+    expect(true)
+    input("u")
+    expect(false)
+    input("<C-r>")
+    expect(true)
+    input(":write<CR>")
+    expect(false)
+    assert.same({ "original changed" }, vim.fn.readfile(modified_file))
+    input("u")
+    expect(true)
+    input("<C-r>")
+    expect(false)
+    lua("vim.cmd('setlocal modified')")
+    expect(true)
+    lua("vim.cmd('setlocal nomodified')")
+    expect(false)
   end)
 
   it("retains modified markers and responds to buffer renames", function()

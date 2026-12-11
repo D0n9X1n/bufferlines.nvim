@@ -194,18 +194,83 @@ describe("Multiline runtime", function()
       "BufWipeout",
       "BufEnter",
       "BufFilePost",
-      "BufModifiedSet",
       "DiagnosticChanged",
       "ColorScheme",
     }) do
       api.nvim_exec_autocmds(event, { modeline = false })
     end
+    local legacy = vim.fn.exists("##BufModifiedSet") == 1
+    local function modified_event(buf)
+      if legacy then
+        api.nvim_exec_autocmds("BufModifiedSet", { buffer = buf, modeline = false })
+      else
+        api.nvim_buf_call(buf, function()
+          api.nvim_exec_autocmds("OptionSet", { pattern = "modified", modeline = false })
+        end)
+      end
+    end
+    modified_event(api.nvim_get_current_buf())
     assert.equals(0, #calls)
     settle(function() return #calls == 1 end)
     assert.equals(1, #calls)
-    api.nvim_exec_autocmds("BufModifiedSet", { buffer = handle.buf, modeline = false })
+    modified_event(handle.buf)
     sync()
     assert.equals(1, #calls)
+  end)
+
+  it("subscribes only to the supported modified event and removes it on disable", function()
+    runtime.enable(options, hooks)
+    local legacy = vim.fn.exists("##BufModifiedSet") == 1
+    local subscriptions = api.nvim_get_autocmds({ group = "BufferlinesMultilineRuntime" })
+    local modified = vim.tbl_filter(function(event)
+      return event.event == "BufModifiedSet" or event.event == "OptionSet" and event.pattern == "modified"
+    end, subscriptions)
+    assert.equals(legacy and 2 or 1, #modified)
+    local option_events = vim.tbl_filter(function(event) return event.event == "OptionSet" end, modified)
+    assert.equals(1, #option_events)
+    assert.equals("modified", option_events[1].pattern)
+    local legacy_events = vim.tbl_filter(function(event) return event.event == "BufModifiedSet" end, modified)
+    assert.equals(legacy and 1 or 0, #legacy_events)
+    runtime.disable()
+    local remaining = vim.tbl_filter(function(event)
+      return event.group_name == "BufferlinesMultilineRuntime"
+    end, api.nvim_get_autocmds({}))
+    assert.equals(0, #remaining)
+  end)
+
+  it("refreshes modified state automatically after edits, writes, undo and option changes", function()
+    start_child()
+    child_lua([=[
+      edited = vim.api.nvim_get_current_buf()
+      hooks.frame = function()
+        local f = vim.deepcopy(frame)
+        f.rows[1].text = vim.bo[edited].modified and "dirty" or "clean"
+        return f
+      end
+      runtime.flush("test")
+      function modified_text()
+        return vim.api.nvim_buf_get_lines(runtime.handles()[tab].buf, 0, 1, false)[1]
+      end
+    ]=])
+    local function expect(text) settle(function() return child_lua("return modified_text()") == text end) end
+    expect("clean")
+    input("ichanged<Esc>")
+    expect("dirty")
+    input("u")
+    expect("clean")
+    input("<C-r>")
+    expect("dirty")
+    input(":write! /dev/null<CR>")
+    expect("clean")
+    input("u")
+    expect("dirty")
+    input("<C-r>")
+    expect("clean")
+    child_lua("vim.bo[edited].modified = true")
+    expect("dirty")
+    child_lua("vim.bo[edited].modified = false")
+    expect("clean")
+    assert.equals(0, child_lua("return vim.o.showtabline"))
   end)
 
   it("keeps unchanged buffer text and window height stable across refreshes", function()
