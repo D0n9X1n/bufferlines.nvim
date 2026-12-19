@@ -106,6 +106,39 @@ local function accent(defaults)
   end
   return highlights
 end
+-- Accent block plus tab states (the maintainer's configuration): hidden tabs on a raised grey,
+-- tabs shown in another split on a blue tint with an underline, unsaved tabs green, and
+-- errors/warnings as a count chip instead of a name colour.
+local function states(defaults)
+  local highlights, palette = accent(defaults), require("apollo.palette")
+  local background = api.nvim_get_hl(0, { name = "Normal", link = false }).bg or "NONE"
+  local hidden, visible = palette.selection, "#35413e"
+  local parts = { fill = true, tab = true, tab_separator = true, tab_close = true, trunc_marker = true, offset_separator = true }
+  for name, group in pairs(highlights) do
+    if group.bg == background and not parts[name] then group.bg = name:match("_visible$") and visible or hidden end
+  end
+  highlights.background = { fg = palette.foregroundSecondary, bg = hidden }
+  highlights.buffer = { fg = palette.foregroundSecondary, bg = hidden }
+  highlights.buffer_visible = { fg = palette.foregroundBright, bg = visible, underline = true, sp = palette.info }
+  highlights.modified = { fg = palette.success, bg = hidden }
+  highlights.modified_visible = { fg = palette.success, bg = visible, underline = true, sp = palette.info }
+  for _, level in ipairs({ "error", "warning", "info", "hint" }) do
+    highlights[level] = vim.deepcopy(highlights.buffer)
+    highlights[level .. "_visible"] = vim.deepcopy(highlights.buffer_visible)
+  end
+  for level, color in pairs({ error = "#ff3b30", warning = "#ff9f0a" }) do
+    highlights[level .. "_diagnostic"] = { fg = palette.background, bg = color, bold = true }
+    highlights[level .. "_diagnostic_visible"] = { fg = palette.background, bg = color, bold = true }
+  end
+  highlights.separator = { fg = background, bg = hidden }
+  highlights.separator_visible = { fg = background, bg = visible }
+  return highlights
+end
+local function chip(_, _, counts)
+  if (counts.error or 0) > 0 then return (" E%d "):format(counts.error) end
+  if (counts.warning or 0) > 0 then return (" W%d "):format(counts.warning) end
+  return ""
+end
 -- The maintainer's multiline options: sloped tabs of one width, no close icons.
 local function mine(multiline)
   return {
@@ -125,9 +158,29 @@ end
 -- Each scene: options for setup(), files to open, optional setup() after opening, optional action() before capture.
 local SCENES = {
   ["multiline-sidebar"] = {
-    options = mine({ enabled = true, max_rows = 3 }),
+    options = vim.tbl_extend("force", mine({ enabled = true, max_rows = 3 }), {
+      color_modified_name = true,
+      diagnostics = "nvim_lsp",
+      diagnostics_indicator = chip,
+    }),
+    highlights = states,
     files = vim.list_slice(MANY, 1, 12),
-    setup = function() sidebar(TREE) end,
+    setup = function()
+      sidebar(TREE)
+      for _, rel in ipairs({ "README.md", "lua/bufferlines/config.lua", "lua/bufferlines/groups.lua" }) do
+        vim.bo[vim.fn.bufnr(path(rel))].modified = true
+      end
+      diagnose("lua/bufferlines/commands.lua", { "ERROR", "ERROR", "WARN" })
+      diagnose("lua/bufferlines/config.lua", { "WARN", "WARN" })
+    end,
+    -- After the header exists, so the split stays below it.
+    action = function()
+      vim.cmd("rightbelow vsplit " .. vim.fn.fnameescape(path("README.md")))
+      vim.cmd("wincmd p")
+      for _, win in ipairs(api.nvim_tabpage_list_wins(0)) do
+        if vim.bo[api.nvim_win_get_buf(win)].filetype == "preview-tree" then api.nvim_win_set_width(win, 30) end
+      end
+    end,
     laststatus = 3,
   },
   ["multiline-overflow"] = {
@@ -264,7 +317,7 @@ local ready = vim.env.PREVIEW_READY
 local ok, err = pcall(function()
   if scene.laststatus then vim.o.laststatus = scene.laststatus end
   require("bufferlines").setup({
-    highlights = has_apollo and accent or nil,
+    highlights = has_apollo and (scene.highlights or accent) or nil,
     options = vim.tbl_extend("force", { always_show_bufferline = true }, scene.options),
   })
   for _, f in ipairs(scene.files) do

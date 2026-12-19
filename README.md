@@ -17,7 +17,7 @@
   <a href="README.zh-CN.md">中文说明</a>
 </p>
 
-![Multiline buffer tabs: three rows of tabs beside a full-height file explorer](wiki/assets/multiline-sidebar.png)
+![Multiline buffer tabs: three rows of tabs beside a full-height file explorer, with unsaved names in green, error and warning count chips, and a tab shown in a split](wiki/assets/multiline-sidebar.png)
 
 ## Multiline buffer tabs
 
