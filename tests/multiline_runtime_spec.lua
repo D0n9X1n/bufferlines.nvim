@@ -195,7 +195,6 @@ describe("Multiline runtime", function()
       "BufEnter",
       "BufFilePost",
       "DiagnosticChanged",
-      "InsertLeave",
       "ColorScheme",
     }) do
       api.nvim_exec_autocmds(event, { modeline = false })
@@ -274,7 +273,8 @@ describe("Multiline runtime", function()
     assert.equals(0, child_lua("return vim.o.showtabline"))
   end)
 
-  it("refreshes diagnostics cached during Insert mode once Insert mode ends", function()
+  for _, leave in ipairs({ "<Esc>", "<C-c>" }) do
+  it("refreshes diagnostics cached during Insert mode once " .. leave .. " ends it", function()
     start_child()
     child_lua([=[
       edited = vim.api.nvim_get_current_buf()
@@ -301,9 +301,11 @@ describe("Multiline runtime", function()
     settle(function() return child_lua("return renders") > before end)
     assert.equals("i", child_lua("return vim.api.nvim_get_mode().mode"))
     expect("count=0")
-    input("<Esc>")
+    input(leave)
+    assert.equals("n", child_lua("return vim.api.nvim_get_mode().mode"))
     expect("count=1")
   end)
+  end
 
   it("keeps unchanged buffer text and window height stable across refreshes", function()
     runtime.enable(options, hooks)

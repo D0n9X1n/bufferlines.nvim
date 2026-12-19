@@ -20,9 +20,10 @@ generated from the commits between tags.
 
 ### Fixed
 
-- Multiline header: diagnostics that change during Insert mode now show once Insert mode ends.
-  The header also refreshes on `InsertLeave`, because diagnostics are cached while inserting
-  unless `update_in_insert` is on.
+- Multiline header: diagnostics that change during Insert or Replace mode now show once that
+  mode ends, whether you leave with `<Esc>` or `<C-c>`. Diagnostics are cached while inserting
+  unless `update_in_insert` is on, so the header now also refreshes on `ModeChanged` out of
+  those modes.
 
 ## 1.1.3 - 2026-12-10
 

@@ -312,8 +312,6 @@ function M.enable(config, callbacks)
     "BufEnter",
     "BufFilePost",
     "DiagnosticChanged",
-    -- Diagnostics are cached during Insert mode unless update_in_insert is on.
-    "InsertLeave",
     "ColorScheme",
     "TabEnter",
     "TabClosed",
@@ -323,6 +321,13 @@ function M.enable(config, callbacks)
       if api.nvim_buf_is_valid(event.buf) and vim.b[event.buf][marker] == namespace then return end
       M.request(event.event)
     end,
+  })
+  -- Diagnostics are cached in Insert and Replace mode unless update_in_insert is on. Refresh on
+  -- leaving them; ModeChanged also covers <C-c>, which skips InsertLeave.
+  api.nvim_create_autocmd("ModeChanged", {
+    group = group,
+    pattern = "[iR]*:[^iR]*",
+    callback = function() M.request("ModeChanged") end,
   })
   local function modified(event)
     -- OptionSet has no <abuf>; its current buffer is the one whose option changed.
