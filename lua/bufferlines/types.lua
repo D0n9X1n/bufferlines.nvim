@@ -34,6 +34,7 @@
 ---@field public numbers? 'none' | 'ordinal' | 'buffer_id' | 'both' | fun(opts: { ordinal: number, id: number, lower: number_helper, raise: number_helper }): string
 ---@field public buffer_close_icon? string
 ---@field public modified_icon? string
+---@field public color_modified_name? boolean
 ---@field public close_icon? string
 ---@field public close_command? string | function
 ---@field public custom_filter? fun(buf: number, bufnums: number[]): boolean

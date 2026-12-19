@@ -87,6 +87,10 @@ The available configuration are:
             },
             buffer_close_icon = '󰅖',
             modified_icon = '● ',
+            -- color a modified buffer's name with its modified, modified_visible or
+            -- modified_selected highlight; wins over diagnostic and group colors.
+            -- The multiline header still paints the whole selected tab.
+            color_modified_name = false,
             close_icon = ' ',
             left_trunc_marker = ' ',
             right_trunc_marker = ' ',
