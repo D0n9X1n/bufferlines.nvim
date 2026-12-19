@@ -18,6 +18,12 @@ generated from the commits between tags.
 
 - Highlight extensions are applied in segment order, so the last extension of a name wins.
 
+### Fixed
+
+- Multiline header: diagnostics that change during Insert mode now show once Insert mode ends.
+  The header also refreshes on `InsertLeave`, because diagnostics are cached while inserting
+  unless `update_in_insert` is on.
+
 ## 1.1.3 - 2026-12-10
 
 ### Fixed

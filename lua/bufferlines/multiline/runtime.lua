@@ -312,6 +312,8 @@ function M.enable(config, callbacks)
     "BufEnter",
     "BufFilePost",
     "DiagnosticChanged",
+    -- Diagnostics are cached during Insert mode unless update_in_insert is on.
+    "InsertLeave",
     "ColorScheme",
     "TabEnter",
     "TabClosed",
