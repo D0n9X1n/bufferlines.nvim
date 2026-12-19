@@ -339,6 +339,10 @@ local function add_suffix(context)
   local modified = {
     text = element.modified and symbol or string.rep(padding, strwidth(symbol)),
     highlight = element.modified and hl.modified or nil,
+    -- Comes after the diagnostic and group parts, so its name extension wins.
+    attr = element.modified and config.options.color_modified_name and {
+      extends = { { id = components.id.name } },
+    } or nil,
   }
   local close = get_close_icon(element.id, context)
   return not element.modified and close or modified
@@ -526,7 +530,7 @@ end
 ---@return bufferlines.Segment[]
 local function extend_highlight(component)
   local locations, extension_map = {}, {}
-  for index, part in pairs(component) do
+  for index, part in ipairs(component) do
     local id = get_id(part)
     if id then locations[id] = index end
     local extends = vim.tbl_get(part, "attr", "extends")

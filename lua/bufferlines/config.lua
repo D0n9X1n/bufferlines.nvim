@@ -163,6 +163,7 @@ local function get_defaults()
     numbers = "none",
     buffer_close_icon = "",
     modified_icon = "●",
+    color_modified_name = false,
     close_icon = "",
     close_command = "bdelete! %d",
     left_mouse_command = "buffer %d",

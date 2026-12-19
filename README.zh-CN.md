@@ -16,7 +16,7 @@
   <a href="README.md">English</a>
 </p>
 
-![多行 buffer 标签：全高文件浏览器旁的三行标签](wiki/assets/multiline-sidebar.png)
+![多行 buffer 标签：全高文件浏览器旁的三行标签，未保存的名称为绿色，错误和警告显示计数标记，分屏中显示的标签另有底色](wiki/assets/multiline-sidebar.png)
 
 ## 多行 buffer 标签
 

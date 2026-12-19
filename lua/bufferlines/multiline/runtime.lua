@@ -322,6 +322,13 @@ function M.enable(config, callbacks)
       M.request(event.event)
     end,
   })
+  -- Diagnostics are cached in Insert and Replace mode unless update_in_insert is on. Refresh on
+  -- leaving them; ModeChanged also covers <C-c>, which skips InsertLeave.
+  api.nvim_create_autocmd("ModeChanged", {
+    group = group,
+    pattern = "[iR]*:[^iR]*",
+    callback = function() M.request("ModeChanged") end,
+  })
   local function modified(event)
     -- OptionSet has no <abuf>; its current buffer is the one whose option changed.
     local buf = event.event == "OptionSet" and api.nvim_get_current_buf() or event.buf

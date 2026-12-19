@@ -230,6 +230,81 @@ describe("Bufferlines tests:", function()
     end)
   end)
 
+  describe("color_modified_name - ", function()
+    local function name_hl(tabline, name)
+      return tabline:match("%%#([%w_]+)#" .. vim.pesc(name))
+    end
+
+    local function modify(text) vim.api.nvim_buf_set_lines(0, 0, -1, false, { text or "changed" }) end
+
+    it("should keep the buffer highlight on modified names by default", function()
+      bufferlines.setup()
+      vim.cmd("edit mod-default.txt")
+      modify()
+      assert.equal("BufferLinesBufferSelected", name_hl(nvim_bufferlines(), "mod-default.txt"))
+    end)
+
+    it("should color selected, visible and hidden modified names with their modified highlight", function()
+      bufferlines.setup({ options = { color_modified_name = true } })
+      vim.cmd("edit mod-hidden.txt")
+      modify()
+      vim.cmd("edit mod-visible.txt")
+      modify()
+      vim.cmd("vsplit mod-selected.txt")
+      modify()
+      local tabline = nvim_bufferlines()
+      assert.equal("BufferLinesModifiedSelected", name_hl(tabline, "mod-selected.txt"))
+      assert.equal("BufferLinesModifiedVisible", name_hl(tabline, "mod-visible.txt"))
+      assert.equal("BufferLinesModified", name_hl(tabline, "mod-hidden.txt"))
+    end)
+
+    it("should restore the buffer highlight once the buffer is saved", function()
+      bufferlines.setup({ options = { color_modified_name = true } })
+      vim.cmd("edit mod-saved.txt")
+      modify()
+      assert.equal("BufferLinesModifiedSelected", name_hl(nvim_bufferlines(), "mod-saved.txt"))
+      vim.bo.modified = false
+      assert.equal("BufferLinesBufferSelected", name_hl(nvim_bufferlines(), "mod-saved.txt"))
+    end)
+
+    it("should win over diagnostic name highlights and keep the diagnostic count", function()
+      bufferlines.setup({
+        options = {
+          color_modified_name = true,
+          diagnostics = "nvim_lsp",
+          diagnostics_indicator = function(count) return "#" .. count end,
+        },
+      })
+      vim.cmd("edit mod-diag.txt")
+      modify()
+      local ns = vim.api.nvim_create_namespace("bufferlines_modified_test")
+      vim.diagnostic.set(ns, 0, { { lnum = 0, col = 0, message = "boom", severity = vim.diagnostic.severity.ERROR } })
+      local tabline = nvim_bufferlines()
+      vim.diagnostic.reset(ns)
+      assert.equal("BufferLinesModifiedSelected", name_hl(tabline, "mod-diag.txt"))
+      assert.equal("BufferLinesErrorDiagnosticSelected", name_hl(tabline, "#1"))
+    end)
+
+    it("should keep diagnostic name highlights for unmodified buffers", function()
+      bufferlines.setup({ options = { color_modified_name = true, diagnostics = "nvim_lsp" } })
+      vim.cmd("edit clean-diag.txt")
+      local ns = vim.api.nvim_create_namespace("bufferlines_modified_test")
+      vim.diagnostic.set(ns, 0, { { lnum = 0, col = 0, message = "boom", severity = vim.diagnostic.severity.ERROR } })
+      local tabline = nvim_bufferlines()
+      vim.diagnostic.reset(ns)
+      assert.equal("BufferLinesErrorSelected", name_hl(tabline, "clean-diag.txt"))
+    end)
+
+    it("should win over the pinned group icon highlight", function()
+      bufferlines.setup({ options = { color_modified_name = true } })
+      vim.cmd("edit mod-pinned.txt")
+      nvim_bufferlines()
+      require("bufferlines.groups").toggle_pin()
+      modify()
+      assert.equal("BufferLinesModifiedSelected", name_hl(nvim_bufferlines(), "mod-pinned.txt"))
+    end)
+  end)
+
   describe("Theme - ", function()
     it("should update the colors if the colorscheme changes", function()
       vim.cmd("colorscheme blue")

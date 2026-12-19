@@ -3,6 +3,28 @@
 All notable changes to bufferlines.nvim are recorded here. Release notes on GitHub are
 generated from the commits between tags.
 
+## 1.2.0 - 2026-12-19
+
+### Added
+
+- Opt-in `options.color_modified_name` (default `false`)
+  ([#13](https://github.com/D0n9X1n/bufferlines.nvim/issues/13)). When on, a modified buffer's
+  name uses its `modified`, `modified_visible` or `modified_selected` highlight, the same as the
+  modified icon. This color wins over diagnostic and group (for example pinned) name colors; the
+  diagnostic count still shows. Saving the buffer restores the usual name color. In the
+  multiline header the selected entry is still painted with `BufferLinesBufferSelected`.
+
+### Changed
+
+- Highlight extensions are applied in segment order, so the last extension of a name wins.
+
+### Fixed
+
+- Multiline header: diagnostics that change during Insert or Replace mode now show once that
+  mode ends, whether you leave with `<Esc>` or `<C-c>`. Diagnostics are cached while inserting
+  unless `update_in_insert` is on, so the header now also refreshes on `ModeChanged` out of
+  those modes.
+
 ## 1.1.3 - 2026-12-10
 
 ### Fixed

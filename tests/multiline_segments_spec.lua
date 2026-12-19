@@ -33,6 +33,17 @@ describe("Multiline segment adaptation", function()
     assert.same("Normal", segments[2].highlight)
   end)
 
+  it("lets the last extension of a segment win", function()
+    local segments = {
+      { text = "icon", highlight = "Pinned", attr = { extends = { { id = "name" } } } },
+      { text = "file", highlight = "Normal", attr = { __id = "name" } },
+      { text = "E1", highlight = "Error", attr = { extends = { { id = "name" } } } },
+      { text = "*", highlight = "Modified", attr = { extends = { { id = "name" } } } },
+    }
+    local entry = ui.multiline_entry({ id = 1, current = function() return false end }, segments)
+    assert.same("Modified", entry.runs[2].highlight)
+  end)
+
   it("inherits the preceding highlight for implicit spacing segments", function()
     local entry = ui.multiline_entry({ id = 1, current = function() return true end }, {
       { text = "name", highlight = "Selected" },

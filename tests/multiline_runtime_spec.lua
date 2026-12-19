@@ -273,6 +273,40 @@ describe("Multiline runtime", function()
     assert.equals(0, child_lua("return vim.o.showtabline"))
   end)
 
+  for _, leave in ipairs({ "<Esc>", "<C-c>" }) do
+  it("refreshes diagnostics cached during Insert mode once " .. leave .. " ends it", function()
+    start_child()
+    child_lua([=[
+      edited = vim.api.nvim_get_current_buf()
+      diagnostics_ns = vim.api.nvim_create_namespace("multiline_insert_diagnostics")
+      renders = 0
+      hooks.frame = function()
+        renders = renders + 1
+        local f = vim.deepcopy(frame)
+        local found = require("bufferlines.diagnostics").get({ diagnostics = "nvim_lsp" })[edited]
+        f.rows[1].text = "count=" .. tostring(found and found.count or 0)
+        return f
+      end
+      runtime.flush("test")
+      function diagnostic_text()
+        return vim.api.nvim_buf_get_lines(runtime.handles()[tab].buf, 0, 1, false)[1]
+      end
+    ]=])
+    local function expect(text) settle(function() return child_lua("return diagnostic_text()") == text end) end
+    expect("count=0")
+    input("i")
+    local before = child_lua("return renders")
+    child_lua([=[vim.diagnostic.set(diagnostics_ns, edited, { { lnum = 0, col = 0, message = "boom" } })]=])
+    -- The header renders while still inserting, from the diagnostics cached before Insert mode.
+    settle(function() return child_lua("return renders") > before end)
+    assert.equals("i", child_lua("return vim.api.nvim_get_mode().mode"))
+    expect("count=0")
+    input(leave)
+    assert.equals("n", child_lua("return vim.api.nvim_get_mode().mode"))
+    expect("count=1")
+  end)
+  end
+
   it("keeps unchanged buffer text and window height stable across refreshes", function()
     runtime.enable(options, hooks)
     runtime.flush("test")
