@@ -51,6 +51,21 @@ describe("Multiline layout", function()
     assert.equals(#"┃ …", clipped.positions[1].byte_end)
   end)
 
+  it("never paints a clipping ellipsis with a diagnostic count highlight", function()
+    local item = entry(1, "name ")
+    item.runs[2] = { text = "W20", highlight = "BufferLinesWarningDiagnosticSelected" }
+    item.runs[3] = { text = "   ", highlight = "Tab" }
+    local row = require("bufferlines.multiline.layout").plan({ item }, geometry(9, 1), {}).rows[1]
+    assert.equals("name W20…", row.text)
+    local ellipsis = #"name W20"
+    for _, span in ipairs(row.spans) do
+      if span.start_col == ellipsis then assert.equals("Tab", span.highlight) end
+      if span.highlight == "BufferLinesWarningDiagnosticSelected" then
+        assert.same({ #"name ", ellipsis }, { span.start_col, span.end_col })
+      end
+    end
+  end)
+
   it("keeps exact-fit entries on one row without overflow controls", function()
     local entries = { entry(1, "aa"), entry(2, "bbb") }
     local frame = require("bufferlines.multiline.layout").plan(entries, geometry(5, 1), {})

@@ -136,8 +136,9 @@ Normal-mode meaning and starts a macro recording. Use `<Esc>` to leave the heade
 surviving neighbor (previous at the end); a refused close retains the candidate.
 Configure a non-forced `close_command` to protect unsaved buffers.
 
-The whole active entry uses `BufferLinesBufferSelected`, except its diagnostic count, which keeps
-its own `*DiagnosticSelected` highlight. The whole keyboard candidate uses `IncSearch`, including icons, padding, separators and suffixes. Navigation does not change
+The whole active entry uses `BufferLinesBufferSelected`; the whole keyboard candidate uses
+`IncSearch`, including icons, padding, separators and suffixes. A diagnostic count keeps its
+own `*Diagnostic*` highlight on top of both. Navigation does not change
 the editor buffer until `<CR>`. Groups, close icons and overflow controls are not keyboard
 candidates. Candidate buffer IDs survive resize/repacking; removed or hidden candidates
 reconcile to the active buffer. Wheel scrolling works with either editor or header focus

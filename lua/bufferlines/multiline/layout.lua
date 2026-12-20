@@ -51,7 +51,14 @@ local function fit_entry(entry, width)
     runs[#runs + 1] = { text = part, highlight = run.highlight, action = run.action }
     remaining = remaining - #part
   end
+  -- The ellipsis takes the last plain highlight, so a diagnostic count stays as wide as its text.
   local last = runs[#runs] or entry.runs[1]
+  for index = #runs, 1, -1 do
+    if not (runs[index].highlight or ""):match("^BufferLines%a*Diagnostic%a*$") then
+      last = runs[index]
+      break
+    end
+  end
   if ellipsis ~= "" then runs[#runs + 1] = { text = ellipsis, highlight = last.highlight, action = action } end
   return { entry = entry, runs = runs, width = displaywidth(clipped .. ellipsis) }
 end

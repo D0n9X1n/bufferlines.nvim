@@ -578,26 +578,33 @@ describe("Multiline runtime", function()
     ]=]))
   end)
 
-  it("keeps the diagnostic count's own highlight inside the active entry", function()
+  it("keeps the diagnostic count's own highlight over the active entry and the keyboard candidate", function()
     real_layout(3)
-    assert.is_true(child_lua([=[
+    child_lua([=[
       table.insert(entries[1].runs, { text = "W2", highlight = "BufferLinesWarningDiagnosticSelected" })
       table.insert(entries[1].runs, { text = " ", highlight = "Normal" })
       runtime.flush("test")
-      local h = runtime.handles()[tab]
-      local start = assert(vim.api.nvim_buf_get_lines(h.buf, 0, 1, false)[1]:find("W2", 1, true)) - 1
-      local chip, whole = false, false
-      for _, m in ipairs(vim.api.nvim_buf_get_extmarks(h.buf, -1, 0, -1, { details = true })) do
-        local d = m[4]
-        if d.hl_group == "BufferLinesBufferSelected" then
-          whole = m[3] == 0 and d.end_col == start + #"W2 " and d.priority == 150
-        elseif d.hl_group == "BufferLinesWarningDiagnosticSelected" and d.priority > 150 then
-          assert(d.priority < 200, "The keyboard candidate must still cover the count")
-          chip = m[2] == 0 and m[3] == start and d.end_col == start + #"W2"
+      -- Returns the priority of the chip mark over "W2" and of the named whole-entry overlay.
+      function chip_over(overlay)
+        local h = runtime.handles()[tab]
+        local start = assert(vim.api.nvim_buf_get_lines(h.buf, 0, 1, false)[1]:find("W2", 1, true)) - 1
+        local chip, whole = -1, nil
+        for _, m in ipairs(vim.api.nvim_buf_get_extmarks(h.buf, -1, 0, -1, { details = true })) do
+          local d = m[4]
+          if d.hl_group == overlay and m[2] == 0 and m[3] == 0 and d.end_col == start + #"W2 " then whole = d.priority end
+          if d.hl_group == "BufferLinesWarningDiagnosticSelected" and m[2] == 0 and m[3] == start
+            and d.end_col == start + #"W2" then chip = math.max(chip, d.priority) end
         end
+        return { chip = chip, whole = whole }
       end
-      return chip and whole
-    ]=]))
+    ]=])
+    local editor = child_lua('return chip_over("BufferLinesBufferSelected")')
+    assert.equals(150, editor.whole)
+    assert.is_true(editor.chip > 150 and editor.chip < 210)
+    input("<C-w>k")
+    local header = child_lua('return chip_over("IncSearch")')
+    assert.equals(200, header.whole)
+    assert.is_true(header.chip > 200 and header.chip < 210)
   end)
 
   it("navigates candidates using actual local input and dispatches only on Enter", function()
