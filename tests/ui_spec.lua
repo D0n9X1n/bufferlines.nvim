@@ -71,6 +71,61 @@ describe("UI Tests", function()
     end)
   end)
 
+  describe("Diagnostic indicator", function()
+    local function render(vis)
+      config.setup({
+        options = {
+          diagnostics = "nvim_lsp",
+          diagnostics_indicator = function(_, _, counts) return ("W%d"):format(counts.warning) end,
+        },
+      })
+      config.apply()
+      local buf = MockBuffer:new({
+        id = 1,
+        name = "file.txt",
+        _visiblity = vis,
+        diagnostics = { count = 2, level = "warning", errors = { warning = 2 } },
+      })
+      local segments = ui.element({}, buf):component(1)
+      local hls = require("bufferlines.highlights").for_element(buf)
+      return segments, hls
+    end
+
+    it("widens the tab by the indicator plus one spacer", function()
+      local function width(indicator)
+        config.setup({ options = { diagnostics = "nvim_lsp", diagnostics_indicator = function() return indicator end } })
+        config.apply()
+        local buf = MockBuffer:new({
+          id = 1,
+          name = "file.txt",
+          diagnostics = { count = 20, level = "warning", errors = { warning = 20 } },
+        })
+        return ui.element({}, buf).length
+      end
+      assert.equals(#"W20" + 1, width("W20") - width(""))
+      assert.equals(#"E3" + 1, width("E3") - width(""))
+    end)
+
+    for name, vis in pairs(constants.visibility) do
+      it("keeps the chip highlight off the spacer after it (" .. name .. ")", function()
+        local segments, hls = render(vis)
+        local str = ui.to_tabline_str(vim.deepcopy(segments))
+        assert.is_truthy(str:find("#W2%#" .. hls.buffer .. "# ", 1, true), str)
+
+        local entry = ui.multiline_entry({ id = 1, current = function() return false end }, segments)
+        for index, run in ipairs(entry.runs) do
+          if run.text == "W2" then
+            assert.same(hls.warning_diagnostic, run.highlight)
+            assert.same(" ", entry.runs[index + 1].text)
+            assert.same(hls.buffer, entry.runs[index + 1].highlight)
+            return
+          end
+        end
+        error("diagnostic run not found")
+      end)
+    end
+  end)
+
   describe("Hover events - ", function()
     it("should set the state with on hover of a tab", function()
       config.setup({ options = { hover = { reveal = { "close" } } } })

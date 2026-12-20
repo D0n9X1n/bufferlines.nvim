@@ -653,6 +653,18 @@ local function render(reason)
       priority = 200,
     })
   end
+  -- Diagnostic counts keep their own highlight above the active entry and the keyboard candidate.
+  for i, row in ipairs(frame.rows) do
+    for _, span in ipairs(row.spans or {}) do
+      if span.highlight and span.highlight:match("^BufferLines%a*Diagnostic%a*$") then
+        api.nvim_buf_set_extmark(handle.buf, namespace, i - 1, span.start_col, {
+          end_col = span.end_col,
+          hl_group = span.highlight,
+          priority = 205,
+        })
+      end
+    end
+  end
   if vim.tbl_contains({ "slope", "slant", "padded_slope", "padded_slant" }, options.separator_style) then
     local fill = api.nvim_get_hl(0, { name = "BufferLinesFill", link = false })
     api.nvim_set_hl(0, "BufferLinesMultilineSlope", { fg = fill.bg or "NONE" })

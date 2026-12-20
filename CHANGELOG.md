@@ -3,6 +3,19 @@
 All notable changes to bufferlines.nvim are recorded here. Release notes on GitHub are
 generated from the commits between tags.
 
+## 1.2.1 - 2026-12-20
+
+### Fixed
+
+- A diagnostic count with its own background no longer looks one cell wider than its text
+  ([#15](https://github.com/D0n9X1n/bufferlines.nvim/issues/15)). The space after the count
+  now uses the tab's `buffer` highlight, the same as the space after the name. Before, it
+  took the count's highlight, in both the native tabline and the multiline header. In the
+  multiline header, the `…` of a clipped entry no longer takes the count's highlight either.
+- Multiline header: a diagnostic count keeps its own `*Diagnostic*` highlight on the active
+  entry and on the keyboard candidate. Before, `BufferLinesBufferSelected` and `IncSearch`
+  painted over the whole entry, count included.
+
 ## 1.2.0 - 2026-12-19
 
 ### Added
