@@ -123,7 +123,8 @@ header。
 时选择前一项）；若关闭被拒绝，则保留原候选项。请配置非强制的 `close_command` 以保护未保存的
 buffer。
 
-当前激活的条目整体使用 `BufferLinesBufferSelected`；键盘候选项整体使用 `IncSearch`，包括图标、
+当前激活的条目整体使用 `BufferLinesBufferSelected`，但其中的诊断计数保留自己的 `*DiagnosticSelected`
+高亮；键盘候选项整体使用 `IncSearch`，包括图标、
 内边距、分隔符与后缀。在按下 `<CR>` 之前，导航不会改变编辑区的 buffer。分组、关闭图标与溢出
 控件不作为键盘候选项。候选 buffer 的 ID 在调整大小／重新排布后仍然保持；已被移除或隐藏的候选
 项会回落到当前激活的 buffer。无论焦点在编辑区还是 header，滚轮滚动均有效，且不会选择 buffer。

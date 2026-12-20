@@ -637,11 +637,27 @@ local function render(reason)
   handle.last_width = api.nvim_win_get_width(handle.win)
   for _, position in ipairs(frame.positions or {}) do
     if position.id == current and position.byte_col then
-      api.nvim_buf_set_extmark(handle.buf, namespace, position.row - frame.first_row, position.byte_col, {
+      local line = position.row - frame.first_row
+      api.nvim_buf_set_extmark(handle.buf, namespace, line, position.byte_col, {
         end_col = position.byte_end,
         hl_group = "BufferLinesBufferSelected",
         priority = 150,
       })
+      -- The diagnostic count keeps its own highlight; the keyboard candidate still covers it.
+      for _, span in ipairs((frame.rows[line + 1] or {}).spans or {}) do
+        if
+          span.highlight
+          and span.highlight:match("^BufferLines%a*Diagnostic%a*$")
+          and span.start_col >= position.byte_col
+          and span.end_col <= position.byte_end
+        then
+          api.nvim_buf_set_extmark(handle.buf, namespace, line, span.start_col, {
+            end_col = span.end_col,
+            hl_group = span.highlight,
+            priority = 160,
+          })
+        end
+      end
     end
   end
   local selected = reconcile(handle, current)
