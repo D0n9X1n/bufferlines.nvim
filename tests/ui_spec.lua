@@ -91,6 +91,21 @@ describe("UI Tests", function()
       return segments, hls
     end
 
+    it("widens the tab by the indicator plus one spacer", function()
+      local function width(indicator)
+        config.setup({ options = { diagnostics = "nvim_lsp", diagnostics_indicator = function() return indicator end } })
+        config.apply()
+        local buf = MockBuffer:new({
+          id = 1,
+          name = "file.txt",
+          diagnostics = { count = 20, level = "warning", errors = { warning = 20 } },
+        })
+        return ui.element({}, buf).length
+      end
+      assert.equals(#"W20" + 1, width("W20") - width(""))
+      assert.equals(#"E3" + 1, width("E3") - width(""))
+    end)
+
     for name, vis in pairs(constants.visibility) do
       it("keeps the chip highlight off the spacer after it (" .. name .. ")", function()
         local segments, hls = render(vis)
